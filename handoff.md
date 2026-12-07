@@ -121,6 +121,10 @@ futures.Client (profile)            <- layer 2 (section specifics)
   min(bullet `pingInterval`, `WsConfig.PingInterval`) — before, the bullet value always won and a
   short `ReadTimeout` reconnected quiet sockets; reconnect backoff restarts after a connection that
   lived ≥ 30 s. The desk core sets `WS.PingInterval` 5 s + `WS.ReadTimeout` 8 s.
+- ✅ **v2.9.1** (2026-12-07) — WS connection lifetime: a connection lives until
+  `StreamClient.Close` (before, the supervisor ran on the ctx of the FIRST `Watch*`; after that
+  ctx was cancelled every later subscription queued "until connect" forever and all topics went
+  silent). A subscription lives until `Unsubscribe` / `Close`; `Start` after `Close` is a no-op.
 
 Phasing: **v1.0** = Futures (USD-M perpetuals) · **v2.0** = Spot ·
 **v2.5** = remaining classic sections (Phase A Margin · B Account/Funding ·

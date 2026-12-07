@@ -19,6 +19,12 @@ The private connection uses a signed private bullet token
 use and survives reconnects transparently (the transport resubscribes every
 registered topic).
 
+LIFETIME: a connection lives until StreamClient.Close, a subscription until
+Unsubscribe / Close. Cancelling the ctx of a Watch* neither closes the socket
+nor removes the subscription (as it never did for any caller but the first).
+Up to v2.9.0 the ctx of the FIRST Watch* owned the connection and its
+cancellation silenced every topic.
+
 HANDLER CONTRACT (HOT PATH):
 Handlers run synchronously on the read-loop goroutine. They MUST be O(1) and
 non-blocking — copy what you need and return.
@@ -67,8 +73,9 @@ func (s *StreamClient) Close() error {
 // Connection management.
 // ---------------------------------------------------------------------
 
-// ensurePrivate lazily creates and starts the private connection bound to
-// ctx. Returns nil + error when no credentials are configured.
+// ensurePrivate lazily creates and starts the private connection. It lives
+// until Close, not until ctx is cancelled. Returns nil + error when no
+// credentials are configured.
 func (s *StreamClient) ensurePrivate(ctx context.Context) (*ws.Conn, error) {
 	if !s.c.signerEnabled() {
 		return nil, errAuthRequired("Stream private")

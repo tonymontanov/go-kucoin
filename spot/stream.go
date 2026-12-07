@@ -13,6 +13,12 @@ uses the signed private bullet. Both are created lazily on first use and
 survive reconnects transparently (the transport resubscribes every
 registered topic).
 
+LIFETIME: a connection lives until StreamClient.Close, a subscription until
+Unsubscribe / Close. Cancelling the ctx of a Watch* neither closes the socket
+nor removes the subscription (as it never did for any caller but the first).
+Up to v2.9.0 the ctx of the FIRST Watch* owned the connection and its
+cancellation silenced every topic.
+
 TOPICS (public):
   - /market/level2:{symbol}          incremental order book (managed)
   - /market/ticker:{symbol}          level1 ticker (last + best bid/ask)
@@ -89,7 +95,8 @@ func (s *StreamClient) Close() error {
 // Connection management.
 // ---------------------------------------------------------------------
 
-// ensurePublic lazily creates and starts the public connection bound to ctx.
+// ensurePublic lazily creates and starts the public connection. It lives
+// until Close — ctx only carries values, its cancellation is ignored.
 func (s *StreamClient) ensurePublic(ctx context.Context) *ws.Conn {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -100,8 +107,9 @@ func (s *StreamClient) ensurePublic(ctx context.Context) *ws.Conn {
 	return s.publicConn
 }
 
-// ensurePrivate lazily creates and starts the private connection bound to
-// ctx. Returns nil + error when no credentials are configured.
+// ensurePrivate lazily creates and starts the private connection; like
+// ensurePublic it lives until Close, not until ctx is cancelled. Returns
+// nil + error when no credentials are configured.
 func (s *StreamClient) ensurePrivate(ctx context.Context) (*ws.Conn, error) {
 	if !s.c.signerEnabled() {
 		return nil, errAuthRequired("Stream private")

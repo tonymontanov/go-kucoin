@@ -8,6 +8,8 @@ built for HFT / market-making workloads.
 - **API target:** KuCoin **Classic** API (not the new UTA / unified-account family)
 - **Status:** **v1.0 — Futures (USD-M perpetuals)** and **v2.0 — Spot** complete and live-validated (`v2.1.0`). **v2.5** profiles implemented & offline-tested on the `v2.5` branch (live-validation pending): **Phase A — Margin** (HF cross/isolated, `v2.2.0`), **Phase B — Account & Funding** (`v2.3.0`), **Phase C — Earn + VIP Lending** (`v2.4.0`), **Phase D — Sub-Account management** (`v2.5.0`), **Phase E — Convert** (`v2.6.0`), **Phase F — Affiliate + Copy-trading** (`v2.7.0`).
 
+**v2.9.3** documents the legacy sandbox addresses and the precedence of an explicit Futures REST URL. KuCoin announced the suspension of sandbox services for July 10, 2023. [KuCoin announcement](https://www.kucoin.com/announcement/kucoin-will-delist-the-sandbox-mode-0629)
+
 **v2.9.2** makes `Stream().Close()` terminal for Spot and Futures, including during a token request or while waiting for the WebSocket welcome frame.
 
 The design mirrors the sibling in-house SDKs (`go-okx` / `go-bybit` / `go-bitget`):
@@ -270,7 +272,9 @@ cfg := kucoin.DefaultConfig()
 cfg.APIKey = os.Getenv("KUCOIN_API_KEY")
 cfg.SecretKey = os.Getenv("KUCOIN_API_SECRET")
 cfg.Passphrase = os.Getenv("KUCOIN_API_PASSPHRASE")
-cfg.Demo = os.Getenv("KUCOIN_DEMO") == "1" // sandbox host
+if os.Getenv("KUCOIN_DEMO") == "1" {
+	log.Fatal("the historical KuCoin sandbox is unsupported")
+}
 
 c, err := kucoin.NewClient(cfg)
 if err != nil {
@@ -370,7 +374,7 @@ kucoin.Client (root)              shared transport + signing + config
 | --- | --- |
 | `APIKey` / `SecretKey` / `Passphrase` | API credentials (private endpoints) |
 | `KeyVersion` | Passphrase encoding: V1 plaintext, V2/V3 HMAC. Default V2 |
-| `Demo` | `true` → KuCoin futures sandbox host + sandbox keys |
+| `Demo` | `true` preserves historical sandbox URL resolution. For Futures, an explicit REST URL takes precedence, including the production URL in `DefaultConfig()`. The legacy sandbox is unsupported. |
 | `Logger` / `MetricsFactory` | Observability facades (no-op by default) |
 | `RateLimitEventObserver` | Receives `gw-ratelimit-*` headers per request |
 

@@ -3,7 +3,7 @@ Package subaccount implements the KuCoin Sub-Account management profile
 (v2.5 Phase D).
 
 SCOPE
-Additive layer-2 profile on the SPOT host (api.kucoin.com / sandbox, resolved
+Additive layer-2 profile on the SPOT host (api.kucoin.com or a configured URL, resolved
 via kucoin.SpotFamilyBaseURL). Master-account-only operations:
 
   - Create a sub-account and grant it margin / futures permission.

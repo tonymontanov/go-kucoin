@@ -2,7 +2,7 @@
 Package affiliate implements the KuCoin Affiliate profile (v2.5 Phase F).
 
 SCOPE
-Additive layer-2 profile on the SPOT host (api.kucoin.com / sandbox, resolved
+Additive layer-2 profile on the SPOT host (api.kucoin.com or a configured URL, resolved
 via kucoin.SpotFamilyBaseURL). Read-only affiliate reports:
 
   - GetCommission — my settled-commission records (GET

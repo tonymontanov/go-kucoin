@@ -3,7 +3,7 @@ Package viplending implements the KuCoin VIP Lending (OTC loan) profile
 (v2.5 Phase C).
 
 SCOPE
-Additive layer-2 profile on the SPOT host (api.kucoin.com / sandbox, resolved
+Additive layer-2 profile on the SPOT host (api.kucoin.com or a configured URL, resolved
 via kucoin.SpotFamilyBaseURL). VIP Lending is institutional off-exchange
 funding; the public REST surface is read-only:
 

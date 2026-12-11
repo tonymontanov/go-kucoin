@@ -18,7 +18,7 @@ are not tied to a single trading venue:
     minimums) needed to build valid withdraw requests.
 
 HOST
-All endpoints live on the SPOT host family (api.kucoin.com / sandbox), resolved
+All endpoints live on the SPOT host family (api.kucoin.com or a configured URL), resolved
 via kucoin.SpotFamilyBaseURL — the same host as the spot and margin profiles.
 The "futures" account endpoints (account-overview, transaction-history,
 transfer-in/out) live on the FUTURES host and remain in the futures/ profile;

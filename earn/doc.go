@@ -2,7 +2,7 @@
 Package earn implements the KuCoin Earn profile (v2.5 Phase C).
 
 SCOPE
-Additive layer-2 profile on the SPOT host (api.kucoin.com / sandbox, resolved
+Additive layer-2 profile on the SPOT host (api.kucoin.com or a configured URL, resolved
 via kucoin.SpotFamilyBaseURL) covering KuCoin Earn:
 
   - Products: catalogue of savings / promotion / staking / KCS-staking /

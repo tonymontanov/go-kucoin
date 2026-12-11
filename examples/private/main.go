@@ -8,7 +8,7 @@ cancel it. Credentials are read from the environment:
 
 	KUCOIN_API_KEY, KUCOIN_API_SECRET, KUCOIN_API_PASSPHRASE
 
-Set KUCOIN_DEMO=1 to target the sandbox host.
+This example sends real orders. It exits when KUCOIN_DEMO=1 requests the unsupported historical sandbox.
 
 RUN:
 
@@ -39,7 +39,9 @@ func main() {
 	cfg.APIKey = os.Getenv("KUCOIN_API_KEY")
 	cfg.SecretKey = os.Getenv("KUCOIN_API_SECRET")
 	cfg.Passphrase = os.Getenv("KUCOIN_API_PASSPHRASE")
-	cfg.Demo = os.Getenv("KUCOIN_DEMO") == "1"
+	if os.Getenv("KUCOIN_DEMO") == "1" {
+		log.Fatal("the historical KuCoin sandbox is unsupported")
+	}
 	if cfg.APIKey == "" || cfg.SecretKey == "" || cfg.Passphrase == "" {
 		log.Fatal("set KUCOIN_API_KEY / KUCOIN_API_SECRET / KUCOIN_API_PASSPHRASE")
 	}

@@ -2,7 +2,7 @@
 Package convert implements the KuCoin Convert profile (v2.5 Phase E).
 
 SCOPE
-Additive layer-2 profile on the SPOT host (api.kucoin.com / sandbox, resolved
+Additive layer-2 profile on the SPOT host (api.kucoin.com or a configured URL, resolved
 via kucoin.SpotFamilyBaseURL). KuCoin Convert is a fee-free currency swap; the
 quoted price embeds a spread to cover volatility.
 

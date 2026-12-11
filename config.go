@@ -11,7 +11,7 @@ timeouts.
 ENDPOINTS (defaults, v1.0 — Futures):
 
 	REST (prod):     https://api-futures.kucoin.com
-	REST (sandbox):  https://api-sandbox-futures.kucoin.com   (Demo == true)
+	REST (legacy sandbox):  https://api-sandbox-futures.kucoin.com   (Demo == true)
 
 KuCoin splits REST by section across DIFFERENT hosts (Futures on
 api-futures.kucoin.com, Spot on api.kucoin.com). v1.0 ships Futures only,
@@ -31,9 +31,11 @@ ping interval. Therefore WsConfig carries only transport/reconnect tuning
 — never URLs.
 
 DEMO / SANDBOX:
-KuCoin runs a separate sandbox host for Futures. Setting Demo == true
-selects DefaultFuturesSandboxRestBaseURL automatically (unless REST.BaseURL
-is set explicitly). Bullet tokens — and thus WS — follow the same host.
+The historical sandbox hosts are retained for URL resolution compatibility.
+KuCoin announced the suspension of sandbox web and API services on July 10,
+2023. Config.Demo is not a switch to a supported testing environment.
+An explicit REST.BaseURL takes precedence for the root Futures client,
+including the production URL already populated by DefaultConfig().
 */
 
 package kucoin
@@ -50,8 +52,9 @@ var (
 	// DefaultFuturesRestBaseURL — production Futures REST endpoint.
 	DefaultFuturesRestBaseURL string = "https://api-futures.kucoin.com"
 
-	// DefaultFuturesSandboxRestBaseURL — sandbox Futures REST endpoint,
-	// selected automatically when Config.Demo is true.
+	// DefaultFuturesSandboxRestBaseURL — Historical Futures sandbox address for legacy URL resolution.
+	//
+	// Deprecated: the historical sandbox is unsupported.
 	DefaultFuturesSandboxRestBaseURL string = "https://api-sandbox-futures.kucoin.com"
 
 	// DefaultSpotRestBaseURL — production Spot REST endpoint (v2.0). KuCoin
@@ -60,10 +63,9 @@ var (
 	// transport stays section-agnostic and defaults to the futures host.
 	DefaultSpotRestBaseURL string = "https://api.kucoin.com"
 
-	// DefaultSpotSandboxRestBaseURL — historical Spot sandbox host. KuCoin
-	// has deprecated the public spot sandbox; kept for completeness and
-	// selected when Config.Demo is true, but most accounts must test Spot
-	// against production with small sizes.
+	// DefaultSpotSandboxRestBaseURL — Historical Spot sandbox address for legacy URL resolution.
+	//
+	// Deprecated: the historical sandbox is unsupported.
 	DefaultSpotSandboxRestBaseURL string = "https://openapi-sandbox.kucoin.com"
 )
 
@@ -124,11 +126,10 @@ type Config struct {
 	// "go-kucoin/2".
 	UserAgent string
 
-	// Demo — when true, the SDK targets the KuCoin SANDBOX Futures host
-	// (DefaultFuturesSandboxRestBaseURL) unless REST.BaseURL is set
-	// explicitly. Sandbox uses a dedicated set of API keys created in the
-	// sandbox web UI. WS follows the same host via the sandbox bullet
-	// token.
+	// Demo — Retains historical sandbox URL resolution. An explicit Futures
+	// REST.BaseURL takes precedence, including the URL from DefaultConfig.
+	//
+	// Deprecated: the historical sandbox is unsupported.
 	Demo bool
 
 	// RateLimitObserver — legacy observer (endpoint, headers). Kept for

@@ -426,6 +426,9 @@ func (c *Conn) connectAndRun(ctx context.Context) error {
 		_ = socket.Close()
 	}()
 
+	// До welcome сокет ещё недоступен подписчикам, но Close уже должен прерывать чтение.
+	var stopClosing func() bool = context.AfterFunc(ctx, func() { _ = socket.Close() })
+	defer stopClosing()
 	if err = c.awaitWelcome(socket); err != nil {
 		return fmt.Errorf("welcome: %w", err)
 	}
@@ -433,6 +436,10 @@ func (c *Conn) connectAndRun(ctx context.Context) error {
 	// Publish the socket and snapshot subscriptions, calling Reset BEFORE
 	// the socket is visible so a stale push cannot race the engine reset.
 	c.mu.Lock()
+	if c.closed {
+		c.mu.Unlock()
+		return ErrConnClosed
+	}
 	c.socket = socket
 	var subsCopy []*Subscription = make([]*Subscription, 0, len(c.subs))
 	var s *Subscription

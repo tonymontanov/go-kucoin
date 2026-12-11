@@ -352,3 +352,79 @@ func TestConn_UnknownTopicWarnOncePerTopic(t *testing.T) {
 		t.Fatalf("unknown-topic memory must stay bounded: %d", remembered)
 	}
 }
+
+// Close отменяет запрос bullet до открытия первого сокета.
+func TestCloseDuringTokenRequest(t *testing.T) {
+	var entered chan struct{} = make(chan struct{})
+	var done chan struct{} = make(chan struct{})
+	var conn *Conn = NewConn(testConfig(func(ctx context.Context) (TokenInfo, error) {
+		close(entered)
+		<-ctx.Done()
+		close(done)
+		return TokenInfo{}, ctx.Err()
+	}), nil, nil)
+	conn.Start(context.Background())
+	select {
+	case <-entered:
+	case <-time.After(time.Second):
+		t.Fatal("не запрошен bullet")
+	}
+	if err := conn.Close(); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("bullet не отменён")
+	}
+}
+
+// Невалидный кадр подтверждает, что клиент уже читает сокет в awaitWelcome.
+type welcomeTestLogger struct {
+	kclog.Logger
+	reading chan struct{}
+}
+
+func (l welcomeTestLogger) Debug(msg string, fields ...kclog.Field) {
+	if msg == "ws: unparseable frame before welcome" {
+		close(l.reading)
+	}
+}
+func TestCloseWhileAwaitingWelcome(t *testing.T) {
+	var closed chan struct{} = make(chan struct{})
+	var upgrader websocket.Upgrader
+	var srv *httptest.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var socket *websocket.Conn
+		var err error
+		socket, err = upgrader.Upgrade(w, r, nil)
+		if err != nil {
+			return
+		}
+		defer socket.Close()
+		_ = socket.WriteMessage(websocket.TextMessage, []byte("{"))
+		_, _, _ = socket.ReadMessage()
+		close(closed)
+	}))
+	defer srv.Close()
+	var cfg Config = testConfig(func(context.Context) (TokenInfo, error) {
+		return TokenInfo{Endpoint: "ws" + strings.TrimPrefix(srv.URL, "http"), Token: "test"}, nil
+	})
+	cfg.HandshakeTimeout = time.Minute
+	var log welcomeTestLogger = welcomeTestLogger{Logger: kclog.Noop(), reading: make(chan struct{})}
+	var conn *Conn = NewConn(cfg, log, nil)
+	conn.Start(context.Background())
+	defer conn.Close()
+	select {
+	case <-log.reading:
+	case <-time.After(time.Second):
+		t.Fatal("не достигнуто ожидание welcome")
+	}
+	if err := conn.Close(); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-closed:
+	case <-time.After(time.Second):
+		t.Fatal("сокет до welcome не закрыт")
+	}
+}

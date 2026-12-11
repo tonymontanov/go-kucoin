@@ -8,6 +8,8 @@ built for HFT / market-making workloads.
 - **API target:** KuCoin **Classic** API (not the new UTA / unified-account family)
 - **Status:** **v1.0 — Futures (USD-M perpetuals)** and **v2.0 — Spot** complete and live-validated (`v2.1.0`). **v2.5** profiles implemented & offline-tested on the `v2.5` branch (live-validation pending): **Phase A — Margin** (HF cross/isolated, `v2.2.0`), **Phase B — Account & Funding** (`v2.3.0`), **Phase C — Earn + VIP Lending** (`v2.4.0`), **Phase D — Sub-Account management** (`v2.5.0`), **Phase E — Convert** (`v2.6.0`), **Phase F — Affiliate + Copy-trading** (`v2.7.0`).
 
+**v2.9.2** makes `Stream().Close()` terminal for Spot and Futures, including during a token request or while waiting for the WebSocket welcome frame.
+
 The design mirrors the sibling in-house SDKs (`go-okx` / `go-bybit` / `go-bitget`):
 a neutral transport core plus thin, section-specific profiles.
 

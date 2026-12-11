@@ -333,3 +333,19 @@ func TestStream_FirstCallerCtxCancel_KeepsPrivateConnection(t *testing.T) {
 		t.Fatalf("private connection was redialled: %d connections, want 1", srv.connCount("/ws-private"))
 	}
 }
+
+// Закрытие до первой подписки запрещает оба вида bullet и соединений.
+func TestCloseBeforeFirstWatch(t *testing.T) {
+	var srv *lifetimeServer = newLifetimeServer(t)
+	var client *Client = newLifetimeClient(t, srv)
+	var stream *StreamClient = client.Stream()
+	if err := stream.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := stream.WatchTicker(context.Background(), "XBTUSDTM", func(*futurestypes.MarketTicker) {}); err == nil {
+		t.Fatal("тикер принят")
+	}
+	if err := stream.WatchOrders(context.Background(), func(*futurestypes.OrderInfo) {}); err == nil {
+		t.Fatal("приватная подписка принята")
+	}
+}

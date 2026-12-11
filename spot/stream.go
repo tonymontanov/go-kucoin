@@ -61,7 +61,8 @@ const pendingChangeCap = 4096
 
 // StreamClient — WebSocket subscription sub-client (public + private).
 type StreamClient struct {
-	c *Client
+	closed bool
+	c      *Client
 
 	mu          sync.Mutex
 	publicConn  *ws.Conn
@@ -80,6 +81,7 @@ func newStreamClient(c *Client) *StreamClient {
 // Close tears down both WS connections. Safe to call multiple times.
 func (s *StreamClient) Close() error {
 	s.mu.Lock()
+	s.closed = true
 	var pub, prv *ws.Conn = s.publicConn, s.privateConn
 	s.mu.Unlock()
 	if pub != nil {
@@ -100,6 +102,9 @@ func (s *StreamClient) Close() error {
 func (s *StreamClient) ensurePublic(ctx context.Context) *ws.Conn {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.closed {
+		return nil
+	}
 	if s.publicConn == nil {
 		s.publicConn = ws.NewConn(s.wsConfig(s.publicTokenProvider), s.c.logger(), s.c.config().Metrics)
 		s.publicConn.Start(ctx)
@@ -116,6 +121,9 @@ func (s *StreamClient) ensurePrivate(ctx context.Context) (*ws.Conn, error) {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.closed {
+		return nil, ws.ErrConnClosed
+	}
 	if s.privateConn == nil {
 		s.privateConn = ws.NewConn(s.wsConfig(s.privateTokenProvider), s.c.logger(), s.c.config().Metrics)
 		s.privateConn.Start(ctx)
@@ -205,6 +213,9 @@ func (s *StreamClient) WatchOrderBook(ctx context.Context, symbol string, handle
 		return errInvalidRequest("WatchOrderBook", "symbol and handler are required")
 	}
 	var conn *ws.Conn = s.ensurePublic(ctx)
+	if conn == nil {
+		return ws.ErrConnClosed
+	}
 	var bm *bookManager = newBookManager(s.c, ctx, symbol, handler)
 	return conn.Subscribe(&ws.Subscription{
 		Topic:   "/market/level2:" + symbol,
@@ -219,6 +230,9 @@ func (s *StreamClient) WatchTicker(ctx context.Context, symbol string, handler f
 		return errInvalidRequest("WatchTicker", "symbol and handler are required")
 	}
 	var conn *ws.Conn = s.ensurePublic(ctx)
+	if conn == nil {
+		return ws.ErrConnClosed
+	}
 	return conn.Subscribe(&ws.Subscription{
 		Topic: "/market/ticker:" + symbol,
 		Handler: func(_, _ string, data []byte) {
@@ -238,6 +252,9 @@ func (s *StreamClient) WatchTrades(ctx context.Context, symbol string, handler f
 		return errInvalidRequest("WatchTrades", "symbol and handler are required")
 	}
 	var conn *ws.Conn = s.ensurePublic(ctx)
+	if conn == nil {
+		return ws.ErrConnClosed
+	}
 	return conn.Subscribe(&ws.Subscription{
 		Topic: "/market/match:" + symbol,
 		Handler: func(_, _ string, data []byte) {
@@ -263,6 +280,9 @@ func (s *StreamClient) WatchKlines(ctx context.Context, symbol string, tf spotty
 		return errInvalidRequest("WatchKlines", "unsupported timeframe")
 	}
 	var conn *ws.Conn = s.ensurePublic(ctx)
+	if conn == nil {
+		return ws.ErrConnClosed
+	}
 	var km *klineManager = &klineManager{symbol: symbol, tf: tf, handler: handler}
 	return conn.Subscribe(&ws.Subscription{
 		Topic:   "/market/candles:" + symbol + "_" + gran,

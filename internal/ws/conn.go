@@ -426,7 +426,7 @@ func (c *Conn) connectAndRun(ctx context.Context) error {
 		_ = socket.Close()
 	}()
 
-	// До welcome сокет ещё недоступен подписчикам, но Close уже должен прерывать чтение.
+	// Close must interrupt reads while the unpublished socket awaits the welcome frame.
 	var stopClosing func() bool = context.AfterFunc(ctx, func() { _ = socket.Close() })
 	defer stopClosing()
 	if err = c.awaitWelcome(socket); err != nil {

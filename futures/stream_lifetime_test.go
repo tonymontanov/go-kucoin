@@ -334,7 +334,7 @@ func TestStream_FirstCallerCtxCancel_KeepsPrivateConnection(t *testing.T) {
 	}
 }
 
-// Закрытие до первой подписки запрещает оба вида bullet и соединений.
+// Closing before the first subscription prevents public and private token requests and connections.
 func TestCloseBeforeFirstWatch(t *testing.T) {
 	var srv *lifetimeServer = newLifetimeServer(t)
 	var client *Client = newLifetimeClient(t, srv)
@@ -343,9 +343,9 @@ func TestCloseBeforeFirstWatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := stream.WatchTicker(context.Background(), "XBTUSDTM", func(*futurestypes.MarketTicker) {}); err == nil {
-		t.Fatal("тикер принят")
+		t.Fatal("ticker subscription accepted after Close")
 	}
 	if err := stream.WatchOrders(context.Background(), func(*futurestypes.OrderInfo) {}); err == nil {
-		t.Fatal("приватная подписка принята")
+		t.Fatal("private subscription accepted after Close")
 	}
 }

@@ -171,16 +171,12 @@ func (s *StreamClient) WatchPositions(ctx context.Context, symbol string, handle
 			if codecUnmarshal(data, &w) != nil {
 				return
 			}
-			// KuCoin шлёт несколько подвидов position.change: операционные
-			// (positionChange / marginChange / changeRiskLimit / liquidation /
-			// adl) НЕСУТ currentQty, тогда как кадры, вызванные mark price
-			// (и position.settlement), его НЕ несут. Кадр без currentQty
-			// НЕЛЬЗЯ трактовать как qty=0 — иначе подписчик обнулял бы
-			// инвентарь на каждом mark-тике. Мы НЕ дропаем такие кадры (они
-			// полезны как сигнал «позиция открыта / возможно изменилась»),
-			// а помечаем CurrentQtyKnown=false и пробрасываем — пусть
-			// потребитель сам решит (см. WatchPosition в коннекторе:
-			// known → эмит напрямую, unknown → REST-доуточнение).
+			// KuCoin includes currentQty in operational position.change frames
+			// (positionChange, marginChange, changeRiskLimit, liquidation, adl).
+			// Mark-price and position.settlement frames omit it. Treating an
+			// omitted quantity as zero would reset inventory on every mark tick.
+			// Forward these frames with CurrentQtyKnown=false so consumers can
+			// detect a possible position change and refresh the size via REST.
 			var p futurestypes.PositionInfo = w.toPositionInfo(symbol)
 			handler(&p)
 		},
@@ -308,9 +304,8 @@ func (w positionPushWire) toPositionInfo(symbol string) futurestypes.PositionInf
 	if sym == "" {
 		sym = symbol
 	}
-	// CurrentQty приходит указателем: nil ⇒ кадр не несёт размер позиции
-	// (mark-price / settlement). Тогда CurrentQtyKnown=false, qty=0 — но
-	// потребитель ОБЯЗАН проверять флаг, а не qty.
+	// A nil CurrentQty means the frame omitted the position size (mark price
+	// or settlement). Check CurrentQtyKnown before using the quantity.
 	var qty decimal.Decimal
 	var qtyKnown bool
 	if w.CurrentQty != nil {

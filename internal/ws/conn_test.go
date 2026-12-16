@@ -353,7 +353,7 @@ func TestConn_UnknownTopicWarnOncePerTopic(t *testing.T) {
 	}
 }
 
-// Close отменяет запрос bullet до открытия первого сокета.
+// Close cancels the bullet token request before the first socket opens.
 func TestCloseDuringTokenRequest(t *testing.T) {
 	var entered chan struct{} = make(chan struct{})
 	var done chan struct{} = make(chan struct{})
@@ -367,7 +367,7 @@ func TestCloseDuringTokenRequest(t *testing.T) {
 	select {
 	case <-entered:
 	case <-time.After(time.Second):
-		t.Fatal("не запрошен bullet")
+		t.Fatal("bullet token was not requested")
 	}
 	if err := conn.Close(); err != nil {
 		t.Fatal(err)
@@ -375,11 +375,11 @@ func TestCloseDuringTokenRequest(t *testing.T) {
 	select {
 	case <-done:
 	case <-time.After(time.Second):
-		t.Fatal("bullet не отменён")
+		t.Fatal("bullet token request was not canceled")
 	}
 }
 
-// Невалидный кадр подтверждает, что клиент уже читает сокет в awaitWelcome.
+// A malformed frame confirms that awaitWelcome is already reading from the socket.
 type welcomeTestLogger struct {
 	kclog.Logger
 	reading chan struct{}
@@ -417,7 +417,7 @@ func TestCloseWhileAwaitingWelcome(t *testing.T) {
 	select {
 	case <-log.reading:
 	case <-time.After(time.Second):
-		t.Fatal("не достигнуто ожидание welcome")
+		t.Fatal("client did not start waiting for the welcome frame")
 	}
 	if err := conn.Close(); err != nil {
 		t.Fatal(err)
@@ -425,6 +425,6 @@ func TestCloseWhileAwaitingWelcome(t *testing.T) {
 	select {
 	case <-closed:
 	case <-time.After(time.Second):
-		t.Fatal("сокет до welcome не закрыт")
+		t.Fatal("socket remained open while waiting for the welcome frame")
 	}
 }

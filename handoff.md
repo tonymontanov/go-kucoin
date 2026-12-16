@@ -102,8 +102,9 @@ futures.Client (profile)            <- layer 2 (section specifics)
   Spot = `api.kucoin.com` (v2.0). v1.0 defaults to the futures host; the
   root transport stays section-agnostic, so a future spot profile builds
   its own REST client against the spot host.
-- **Demo / sandbox:** `Config.Demo = true` selects
-  `api-sandbox-futures.kucoin.com` automatically.
+- **Legacy sandbox:** `Config.Demo` is deprecated. For Futures, an explicit
+  `REST.BaseURL` takes precedence, including the production URL from
+  `DefaultConfig()`.
 - **Key version:** `Config.KeyVersion` (V1 plaintext passphrase; V2/V3
   HMAC-encoded). Default V2.
 - **Signature pre-hash:** `timestamp + method + requestPath(+query) + body`
@@ -125,6 +126,14 @@ futures.Client (profile)            <- layer 2 (section specifics)
   `StreamClient.Close` (before, the supervisor ran on the ctx of the FIRST `Watch*`; after that
   ctx was cancelled every later subscription queued "until connect" forever and all topics went
   silent). A subscription lives until `Unsubscribe` / `Close`; `Start` after `Close` is a no-op.
+- ✅ **v2.9.2** (2026-12-11) — `Stream().Close()` permanently closes the Spot
+  and Futures stream clients. Subsequent subscriptions cannot open a new
+  connection. Closing cancels pending bullet token requests and interrupts
+  reads while waiting for the WebSocket welcome frame.
+- ✅ **v2.9.3** (2026-12-11) — deprecated `Config.Demo` and the legacy Spot
+  and Futures sandbox addresses. URL resolution is unchanged: an explicit
+  Futures `REST.BaseURL` still takes precedence, including the production URL
+  from `DefaultConfig()`. The private example exits when `KUCOIN_DEMO=1`.
 
 Phasing: **v1.0** = Futures (USD-M perpetuals) · **v2.0** = Spot ·
 **v2.5** = remaining classic sections (Phase A Margin · B Account/Funding ·
@@ -709,11 +718,12 @@ been reconciled against live/sandbox responses during the v1.0 validation:
   `KUCOIN_API_PASSPHRASE`, `KUCOIN_KEY_VERSION` (1|2|3, default 2).
 - **Endpoints:**
   - Futures REST (prod): `https://api-futures.kucoin.com`
-  - Futures REST (sandbox/demo): `https://api-sandbox-futures.kucoin.com`
+  - Futures REST (legacy sandbox): `https://api-sandbox-futures.kucoin.com`
   - Spot REST (prod, v2.0): `https://api.kucoin.com`
   - WS: no fixed URL — obtained via bullet token
     (`/api/v1/bullet-public`, `/api/v1/bullet-private`).
-- **Demo:** `Config.Demo = true` → sandbox host + sandbox keys.
+- **Demo:** `Config.Demo` is retained for legacy URL resolution. The historical
+  sandbox is unsupported.
 - Never log secret/passphrase or the signature pre-hash. `auth.Signer`
   redacts on `String()`.
 

@@ -178,7 +178,7 @@ func (w positionWire) toPositionInfo() futurestypes.PositionInfo {
 		CrossMode:          w.CrossMode,
 		MarginMode:         mode,
 		CurrentQty:         w.CurrentQty,
-		CurrentQtyKnown:    true, // REST snapshot всегда несёт currentQty.
+		CurrentQtyKnown:    true, // The REST snapshot always includes currentQty.
 		AvgEntryPrice:      w.AvgEntryPrice,
 		MarkPrice:          w.MarkPrice,
 		MarkValue:          w.MarkValue,
